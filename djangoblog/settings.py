@@ -12,6 +12,27 @@ https://docs.djangoproject.com/en/1.10/ref/settings/
 import os
 import sys
 from pathlib import Path
+# --- SBM: load local MySQL credentials from ../.env.mysql (gitignored) ---
+def _load_local_env(_path):
+    """Fill os.environ from KEY=VALUE lines; never overrides real env vars."""
+    _file = Path(_path)
+    if not _file.is_file():
+        return
+    for _line in _file.read_text(encoding='utf-8').splitlines():
+        _line = _line.strip()
+        if not _line or _line.startswith('#'):
+            continue
+        if _line.startswith('export '):
+            _line = _line[7:].strip()
+        if '=' not in _line:
+            continue
+        _key, _val = _line.split('=', 1)
+        os.environ.setdefault(_key.strip(), _val.strip().strip('"').strip("'"))
+
+
+_load_local_env(Path(__file__).resolve().parent.parent / '.env.mysql')
+# --- SBM: end of local env loader ---
+
 
 from django.utils.translation import gettext_lazy as _
 

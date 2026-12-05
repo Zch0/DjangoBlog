@@ -22,21 +22,25 @@
                 <a href="{% url 'blog:archives' %}" class="text-xs text-muted-foreground transition-colors hover:text-primary">
                     归档
                 </a>
-<a href="https://tools.lylinux.net/" class="inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-primary" target="_blank" rel="noopener">
+                {% comment %}
+                  
+                <a href="https://tools.lylinux.net/" class="inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-primary" target="_blank" rel="noopener">
                     工具站
                     <svg class="size-2.5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                 </a>
+
+                {% endcomment %} 
                 <a href="/feed" class="text-xs text-muted-foreground transition-colors hover:text-primary" target="_blank" rel="noopener">
                     RSS
                 </a>
-                <a href="https://github.com/liangliangyy/DjangoBlog" class="text-xs text-muted-foreground transition-colors hover:text-primary" target="_blank" rel="noopener">
+                <a href="https://github.com/Zch0/DjangoBlog" class="text-xs text-muted-foreground transition-colors hover:text-primary" target="_blank" rel="noopener">
                     GitHub
                 </a>
             </nav>
 
             {# Right: Social icons #}
             <div class="flex items-center gap-2">
-                <a href="https://github.com/liangliangyy/DjangoBlog"
+                <a href="https://github.com/Zch0/DjangoBlog"
                    target="_blank"
                    rel="noopener noreferrer"
                    aria-label="GitHub"
