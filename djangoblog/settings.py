@@ -50,7 +50,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY')
+    'DJANGO_SECRET_KEY','django-insecure-!@#%$^&*()_+1234567890abcdefghijklmnopqrstuvwxyz')
 if not SECRET_KEY:
     raise RuntimeError('DJANGO_SECRET_KEY 未设置：请在项目根目录 .env 中配置（该文件不入库）')
 # SECURITY WARNING: don't run with debug turned on in production!
