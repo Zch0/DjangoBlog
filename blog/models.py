@@ -339,7 +339,7 @@ class BlogSettings(models.Model):
         _('site description'),
         max_length=1000,
         null=False,
-        blank=False,
+        blank=True,
         default='')
     site_seo_description = models.TextField(
         _('site seo description'), max_length=1000, null=False, blank=False, default='')
