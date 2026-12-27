@@ -322,7 +322,7 @@ jobs:
         uses: codecov/codecov-action@v6
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          file: ./coverage.xml
+          files: ./coverage.xml
           flags: unittests,${{ github.ref_name }}
           name: codecov-${{ github.ref_name }}-${{ steps.test-info.outputs.test_name }}
           fail_ci_if_error: false
@@ -332,7 +332,7 @@ jobs:
         if: matrix.coverage == true && failure()
         uses: codecov/codecov-action@v6
         with:
-          file: ./coverage.xml
+          files: ./coverage.xml
           flags: unittests,${{ github.ref_name }}
           name: codecov-${{ github.ref_name }}-${{ steps.test-info.outputs.test_name }}-fallback
           fail_ci_if_error: false

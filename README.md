@@ -47,7 +47,7 @@ DjangoBlog 是一款基于 Python 3.10+ 和 Django 5.2 构建的高性能博客�
 
 ### 1. 环境准备
 
-确保您的系统中已安装 Python 3.10+ 和 MySQL/MariaDB。
+准备好 Python 3.10+ 和 Node.js 20 或 22。项目默认使用 MySQL/MariaDB，本地开发也可以使用 Python 自带的 SQLite。
 
 ### 2. 克隆与安装
 
@@ -56,28 +56,37 @@ DjangoBlog 是一款基于 Python 3.10+ 和 Django 5.2 构建的高性能博客�
 git clone https://github.com/liangliangyy/DjangoBlog.git
 cd DjangoBlog
 
-# 安装依赖
-pip install -r requirements.txt
+python3 -m venv venv
+source venv/bin/activate
+```
+
+根据数据库选择一条安装命令。
+
+```bash
+# MySQL 或 MariaDB
+python -m pip install -r requirements.txt
+
+# SQLite 本地开发（Linux 或 macOS），跳过 MySQL 驱动
+grep -v '^mysqlclient==' requirements.txt | python -m pip install -r /dev/stdin
 ```
 
 ### 3. 项目配置
 
-- **数据库**:
-  打开 `djangoblog/settings.py` 文件，找到 `DATABASES` 配置项，修改为您的 MySQL 连接信息。
+- **SQLite 本地开发**
+  在项目根目录的 `.env` 中添加 `DJANGO_USE_SQLITE=True`，然后跳到第 4 步。迁移会在项目根目录创建 `db.sqlite3`。切换数据库不会自动转移已有数据。
 
-  ```python
-  DATABASES = {
-      'default': {
-          'ENGINE': 'django.db.backends.mysql',
-          'NAME': 'djangoblog',
-          'USER': 'root',
-          'PASSWORD': 'your_password',
-          'HOST': '127.0.0.1',
-          'PORT': 3306,
-      }
-  }
+- **MySQL（默认）**
+  在项目根目录的 `.env` 中填写连接信息，已设置的系统环境变量优先。
+
+  ```dotenv
+  DJANGO_MYSQL_DATABASE=djangoblog
+  DJANGO_MYSQL_USER=root
+  DJANGO_MYSQL_PASSWORD=your_password
+  DJANGO_MYSQL_HOST=127.0.0.1
+  DJANGO_MYSQL_PORT=3306
   ```
-  在 MySQL 中创建数据库:
+
+  在 MySQL 中创建数据库。
   ```sql
   CREATE DATABASE `djangoblog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
   ```
@@ -88,10 +97,9 @@ pip install -r requirements.txt
 ### 4. 初始化数据库
 
 ```bash
-python manage.py makemigrations
 python manage.py migrate
 
-# 创建一个超级管理员账户
+# 可选，创建本地后台管理员
 python manage.py createsuperuser
 ```
 

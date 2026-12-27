@@ -32,7 +32,10 @@ class OAuthConfigTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue("api.weibo.com" in response.url)
 
-        response = self.client.get('/oauth/authorize?type=weibo&code=code')
+        with patch('oauth.oauthmanager.WBOauthManager.do_post') as mock_do_post:
+            mock_do_post.return_value = json.dumps({'error': 'invalid_grant'})
+            response = self.client.get('/oauth/authorize?type=weibo&code=code')
+        mock_do_post.assert_called_once()
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, '/')
 

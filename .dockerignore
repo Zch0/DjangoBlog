@@ -8,6 +8,8 @@ settings_production.py
 *.md
 docs/
 logs/
+db.sqlite3
+db.sqlite3-*
 static/
 .github/
 # Frontend build artifacts (will be built in Docker)

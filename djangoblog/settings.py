@@ -12,7 +12,10 @@ https://docs.djangoproject.com/en/1.10/ref/settings/
 import os
 import sys
 from pathlib import Path
-# --- SBM: load local MySQL credentials from ../.env.mysql (gitignored) ---
+
+from django.utils.translation import gettext_lazy as _
+
+
 def _load_local_env(_path):
     """Fill os.environ from KEY=VALUE lines; never overrides real env vars."""
     _file = Path(_path)
@@ -31,10 +34,6 @@ def _load_local_env(_path):
 
 
 _load_local_env(Path(__file__).resolve().parent.parent / ".env")
-# --- SBM: end of local env loader ---
-
-
-from django.utils.translation import gettext_lazy as _
 
 
 def env_to_bool(env, default):
@@ -128,18 +127,25 @@ WSGI_APPLICATION = 'djangoblog.wsgi.application'
 # https://docs.djangoproject.com/en/1.10/ref/settings/#databases
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.environ.get('DJANGO_MYSQL_DATABASE') or 'djangoblog',
-        'USER': os.environ.get('DJANGO_MYSQL_USER') or 'root',
-        'PASSWORD': os.environ.get('DJANGO_MYSQL_PASSWORD') or '',
-        'HOST': os.environ.get('DJANGO_MYSQL_HOST') or '127.0.0.1',
-        'PORT': int(
-            os.environ.get('DJANGO_MYSQL_PORT') or 3306),
-        'OPTIONS': {
-            'charset': 'utf8mb4'},
-    }}
+if env_to_bool('DJANGO_USE_SQLITE', False):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.environ.get('DJANGO_MYSQL_DATABASE') or 'djangoblog',
+            'USER': os.environ.get('DJANGO_MYSQL_USER') or 'root',
+            'PASSWORD': os.environ.get('DJANGO_MYSQL_PASSWORD') or '',
+            'HOST': os.environ.get('DJANGO_MYSQL_HOST') or '127.0.0.1',
+            'PORT': int(os.environ.get('DJANGO_MYSQL_PORT') or 3306),
+            'OPTIONS': {'charset': 'utf8mb4'},
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/1.10/ref/settings/#auth-password-validators

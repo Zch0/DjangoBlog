@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import threading
 import warnings
 
@@ -95,6 +96,10 @@ class WhooshSearchBackend(BaseSearchBackend):
 
         if connection_options.get('STORAGE', 'file') != 'file':
             self.use_file_storage = False
+        elif settings.TESTING:
+            # 隔离测试进程的索引和写入临时文件，避免改动本地开发索引。
+            self._test_index = tempfile.TemporaryDirectory(prefix='djangoblog-whoosh-')
+            self.path = self._test_index.name
 
         if self.use_file_storage and not self.path:
             raise ImproperlyConfigured(

@@ -1,4 +1,6 @@
-import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -13,7 +15,7 @@ from accounts.models import BlogUser
 from blog.forms import BlogSearchForm
 from blog.models import Article, Category, Tag, SideBar, Links
 from blog.templatetags.blog_tags import load_pagination_info, load_articletags, highlight_search_term, highlight_content
-from djangoblog.utils import get_current_site, get_sha256
+from djangoblog.utils import get_current_site, get_sha256, save_user_avatar, send_email
 from oauth.models import OAuthUser, OAuthConfig
 
 
@@ -160,27 +162,24 @@ class ArticleTest(TestCase):
                 self.assertEqual(response.status_code, 200)
 
     def test_image(self):
-        import requests
-        rsp = requests.get(
-            'https://www.python.org/static/img/python-logo.png')
-        imagepath = os.path.join(settings.BASE_DIR, 'python.png')
-        with open(imagepath, 'wb') as file:
-            file.write(rsp.content)
         rsp = self.client.post('/upload')
         self.assertEqual(rsp.status_code, 403)
         sign = get_sha256(get_sha256(settings.SECRET_KEY))
-        with open(imagepath, 'rb') as file:
-            imgfile = SimpleUploadedFile(
-                'python.png', file.read(), content_type='image/jpg')
-            form_data = {'python.png': imgfile}
-            rsp = self.client.post(
-                '/upload?sign=' + sign, form_data, follow=True)
+        image = (settings.BASE_DIR / 'blog/static/blog/img/avatar.png').read_bytes()
+        with TemporaryDirectory() as directory, self.settings(STATICFILES=directory):
+            upload = SimpleUploadedFile('avatar.png', image, content_type='image/png')
+            rsp = self.client.post('/upload?sign=' + sign, {upload.name: upload}, follow=True)
             self.assertEqual(rsp.status_code, 200)
-        os.remove(imagepath)
-        from djangoblog.utils import save_user_avatar, send_email
+            self.assertEqual(len(list(Path(directory).glob('image/**/*.png'))), 1)
+
+            with patch('djangoblog.utils.requests.get') as get:
+                get.return_value.status_code = 200
+                get.return_value.content = image
+                avatar = save_user_avatar('https://example.com/avatar.png')
+            self.assertTrue(avatar.startswith(static('avatar/')))
+            self.assertEqual((Path(directory) / 'avatar' / Path(avatar).name).read_bytes(), image)
+
         send_email(['qq@qq.com'], 'testTitle', 'testContent')
-        save_user_avatar(
-            'https://www.python.org/static/img/python-logo.png')
 
     def test_errorpage(self):
         rsp = self.client.get('/eee')

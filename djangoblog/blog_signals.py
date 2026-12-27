@@ -112,7 +112,11 @@ def model_post_save_callback(
             delete_sidebar_cache()
             cache.delete('seo_processor')
 
-            _thread.start_new_thread(send_comment_email, (instance,))
+            # 测试事务尚未提交，另一个线程无法读取评论或写入邮件日志。
+            if settings.TESTING:
+                send_comment_email(instance)
+            else:
+                _thread.start_new_thread(send_comment_email, (instance,))
 
     # 文章相关的精细化缓存清理
     elif 'get_full_url' in dir(instance):
