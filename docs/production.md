@@ -51,14 +51,29 @@ Compose 中的 Nginx 仅发布到 `127.0.0.1:8000`，统一处理静态资源、
 | production Secrets | `PRODUCTION_PORT` | 可选，默认 `22` |
 | production Secrets | `PRODUCTION_USER` | 部署账号，例如 `deploy` |
 | production Secrets | `PRODUCTION_SSH_KEY` | 专用无交互 SSH 私钥完整内容，保留换行 |
-| production Secrets | `PRODUCTION_KNOWN_HOSTS` | 经过独立核验的 SSH 主机公钥记录 |
+| production Secrets | `PRODUCTION_KNOWN_HOSTS` | 已核验的服务器 ED25519 主机公钥或完整的 `known_hosts` 记录 |
 
-可从可信服务器控制台读取 `/etc/ssh/ssh_host_ed25519_key.pub` 中的算法和公钥，按下面格式填写一行。主机名必须与 `PRODUCTION_HOST` 一致，非默认端口使用方括号。
+建议在可信的服务器控制台运行下面的命令，将输出中以 `ssh-ed25519` 开头的整行直接填入 `PRODUCTION_KNOWN_HOSTS`。脚本会根据 `PRODUCTION_HOST` 和 `PRODUCTION_PORT` 补齐主机字段。请使用服务器的主机公钥，部署账号的登录公钥只用于 `authorized_keys`。
+
+```bash
+cat /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+如果已经配置了完整的 `known_hosts` 记录，脚本会原样保留其主机绑定。主机名必须与 `PRODUCTION_HOST` 一致，非默认端口使用方括号。
 
 ```text
 host.example.org ssh-ed25519 <主机公钥>
 [host.example.org]:2222 ssh-ed25519 <主机公钥>
 ```
+
+若部署步骤返回 SSH 退出码 `255`，请查看该步骤中退出码前的错误信息。脚本会自动处理 Windows 换行和文本形式的 `\n`，并在连接前校验私钥与主机记录。
+
+| 错误 | 处理方法 |
+| --- | --- |
+| `Load key` 或 `error in libcrypto` | 检查 `PRODUCTION_SSH_KEY` 是否包含无口令私钥的全部内容和首尾标记。 |
+| `Host key verification failed` | 从可信服务器控制台重新核验主机公钥，检查 `PRODUCTION_KNOWN_HOSTS` 中的主机和端口。不要关闭主机校验。 |
+| `Permission denied (publickey)` | 确认 `PRODUCTION_USER` 的 `~/.ssh/authorized_keys` 包含部署私钥对应的公钥，并检查该用户对目录和文件的所有权。 |
+| `Connection refused` 或 `Connection timed out` | 核对 SSH 监听端口、防火墙以及 GitHub 托管运行器到主机的可达性。 |
 
 确保 Actions 有权发布 GHCR 包。如果包已经存在，在包设置的 **Manage Actions access** 中授予当前仓库写入权限。发布任务使用具有 `packages: write` 权限的临时令牌。服务器通过 SSH 标准输入接收部署任务的 `packages: read` 令牌，退出时清除临时 Docker 配置。无需在服务器保存 GitHub 个人令牌。
 

@@ -351,6 +351,7 @@ jobs:
           CI_RUNNER_KIND: ${{ runner.environment }}
         run: |
           shellcheck deploy/production/*.sh
+          bash deploy/production/test-publish.sh
           bash deploy/production/test.sh
 
       # 收集测试工件 (失败时收集调试信息)
