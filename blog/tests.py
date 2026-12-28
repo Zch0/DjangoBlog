@@ -170,7 +170,9 @@ class ArticleTest(TestCase):
             upload = SimpleUploadedFile('avatar.png', image, content_type='image/png')
             rsp = self.client.post('/upload?sign=' + sign, {upload.name: upload}, follow=True)
             self.assertEqual(rsp.status_code, 200)
-            self.assertEqual(len(list(Path(directory).glob('image/**/*.png'))), 1)
+            files = list(Path(directory).glob('image/**/*.png'))
+            self.assertEqual(len(files), 1)
+            self.assertEqual(rsp.content.decode(), static(files[0].relative_to(directory).as_posix()))
 
             with patch('djangoblog.utils.requests.get') as get:
                 get.return_value.status_code = 200

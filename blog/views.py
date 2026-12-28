@@ -383,7 +383,7 @@ def fileupload(request):
                 from PIL import Image
                 image = Image.open(savepath)
                 image.save(savepath, quality=20, optimize=True)
-            url = static(savepath)
+            url = static(os.path.relpath(savepath, settings.STATICFILES))
             response.append(url)
         return HttpResponse(response)
 

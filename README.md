@@ -151,6 +151,7 @@ npm run dev
 
 ## 部署
 
+- 通过 [GitHub Actions 单机持续部署指南](/docs/production.md) 配置 GHCR、SSH、Docker Compose 和已有的 HTTPS 反向代理。自动发布默认关闭。
 - **传统部署**: 我们为您准备了非常详细的 [服务器部署教程](https://www.lylinux.net/article/2019/8/5/58.html)。
 - **Docker 部署**: 项目已全面支持 Docker。如果您熟悉容器化技术，请参考 [Docker 部署文档](/docs/docker.md) 来快速启动。
 - **Kubernetes 部署**: 我们也提供了完整的 [Kubernetes 部署指南](/docs/k8s.md)，助您轻松上云。

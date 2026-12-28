@@ -52,7 +52,11 @@ COPY --from=frontend-builder /app/blog/static/blog/dist /code/djangoblog/blog/st
 RUN ls -la /code/djangoblog/blog/static/blog/dist/css/ && \
     cat /code/djangoblog/blog/static/blog/dist/.vite/manifest.json
 
-# Set execute permission for entrypoint
-RUN chmod +x /code/djangoblog/deploy/entrypoint.sh
+# The production web process runs as UID 10001. Docker initializes new named
+# volumes from these directories, including their ownership.
+RUN django-admin compilemessages && \
+    mkdir -p collectedstatic uploads static whoosh_index logs && \
+    chown 10001:10001 collectedstatic uploads static whoosh_index logs && \
+    chmod +x /code/djangoblog/deploy/entrypoint.sh
 
 ENTRYPOINT ["/code/djangoblog/deploy/entrypoint.sh"]

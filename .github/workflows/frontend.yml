@@ -1,9 +1,9 @@
 name: Frontend CI
 
 on:
+  workflow_call:
   push:
     branches:
-      - master
       - dev
     paths:
       - 'frontend/**'
@@ -17,27 +17,11 @@ on:
       - '.github/workflows/frontend.yml'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: frontend-ci-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  duplicate-check:
-    runs-on: ubuntu-latest
-    outputs:
-      should_skip: ${{ steps.skip_check.outputs.should_skip }}
-    steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
-        with:
-          skip_after_successful_duplicate: 'false'
-          paths_ignore: '["**/*.md", "**/*.txt", "docs/**"]'
-          do_not_skip: '["workflow_dispatch", "schedule"]'
-          concurrent_skipping: 'outdated_runs'
-          cancel_others: 'true'
-
   build-and-validate:
-    needs: duplicate-check
-    if: needs.duplicate-check.outputs.should_skip != 'true'
     runs-on: ubuntu-latest
 
     strategy:

@@ -61,6 +61,19 @@ TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
 ALLOWED_HOSTS = ['*', '127.0.0.1', 'example.com']
 # django 4.0新增配置
 CSRF_TRUSTED_ORIGINS = ['http://example.com']
+
+# The production Compose stack is reachable only through the HTTPS proxy.
+SITE_DOMAIN = os.environ.get('DJANGO_SITE_DOMAIN')
+if SITE_DOMAIN:
+    if not os.environ.get('DJANGO_SECRET_KEY') or DEBUG:
+        raise RuntimeError('生产环境必须设置 DJANGO_SECRET_KEY 和 DJANGO_DEBUG=False')
+    ALLOWED_HOSTS = [SITE_DOMAIN]
+    CSRF_TRUSTED_ORIGINS = [f'https://{SITE_DOMAIN}']
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
 # Application definition
 
 

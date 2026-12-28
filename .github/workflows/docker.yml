@@ -6,7 +6,6 @@ on:
       - '**/*.md'
       - '**/*.yml'
     branches:
-      - 'master'
       - 'dev'
   workflow_dispatch:
 
@@ -16,16 +15,22 @@ concurrency:
 
 jobs:
   docker:
+    # Legacy multi-arch distribution. Production uses deploy-master.yml.
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     steps:
+      - name: Set registry path
+        run: echo "GHCR_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - name: Set env to docker dev tag
         if: endsWith(github.ref, '/dev')
         run: |
-          echo "DOCKER_TAG=test" >> $GITHUB_ENV
+          echo "DOCKER_TAG=test" >> "$GITHUB_ENV"
       - name: Set env to docker latest tag
         if: endsWith(github.ref, '/master')
         run: |
-         echo "DOCKER_TAG=latest" >> $GITHUB_ENV
+         echo "DOCKER_TAG=latest" >> "$GITHUB_ENV"
       - name: Checkout
         uses: actions/checkout@v6
       - name: Set up QEMU
@@ -54,6 +59,6 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/djangoblog:${{env.DOCKER_TAG}}
-            ghcr.io/${{ github.repository_owner }}/djangoblog:${{env.DOCKER_TAG}}
+            ${{ env.GHCR_IMAGE }}:${{env.DOCKER_TAG}}
           
     

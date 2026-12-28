@@ -1,0 +1,80 @@
+name: djangoblog
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: djangoblog
+      MYSQL_USER: djangoblog
+      MYSQL_PASSWORD: ${DJANGO_MYSQL_PASSWORD:?missing database password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?missing MySQL root password}
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    image: ${APP_IMAGE:?missing image}
+    restart: unless-stopped
+    user: "10001:10001"
+    # Migrations and asset preparation run once per release, never on restart.
+    entrypoint: ["gunicorn", "djangoblog.wsgi:application", "--bind=0.0.0.0:8000", "--workers=2", "--threads=4", "--error-logfile=-"]
+    environment:
+      DJANGO_SITE_DOMAIN: ${DJANGO_SITE_DOMAIN:?missing domain}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?missing Django secret}
+      DJANGO_DEBUG: "False"
+      DJANGO_USE_SQLITE: "False"
+      DJANGO_MYSQL_HOST: db
+      DJANGO_MYSQL_DATABASE: djangoblog
+      DJANGO_MYSQL_USER: djangoblog
+      DJANGO_MYSQL_PASSWORD: ${DJANGO_MYSQL_PASSWORD:?missing database password}
+      DJANGO_REDIS_URL: redis:6379/0
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - assets:/code/djangoblog/collectedstatic
+      - uploads:/code/djangoblog/uploads
+      - user_static:/code/djangoblog/static
+      - whoosh:/code/djangoblog/whoosh_index
+      - logs:/code/djangoblog/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - assets:/srv/assets:ro
+      - uploads:/srv/uploads:ro
+      - user_static:/srv/user_static:ro
+
+volumes:
+  mysql:
+  uploads:
+  user_static:
+  whoosh:
+  logs:
+  # Each release has its own Vite bundles and compressed assets for rollback.
+  assets:
+    name: djangoblog_assets_${RELEASE_ID:?missing release ID}

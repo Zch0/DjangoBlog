@@ -1,9 +1,12 @@
 name: Django CI
 
 on:
+  workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
   push:
     branches:
-      - master
       - dev
     paths-ignore:
       - '**/*.md'
@@ -19,27 +22,11 @@ on:
       - '**/*.js'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: django-ci-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  duplicate-check:
-    runs-on: ubuntu-latest
-    outputs:
-      should_skip: ${{ steps.skip_check.outputs.should_skip }}
-    steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
-        with:
-          skip_after_successful_duplicate: 'false'
-          paths_ignore: '["**/*.md", "docs/**"]'
-          do_not_skip: '["workflow_dispatch", "schedule"]'
-          concurrent_skipping: 'outdated_runs'
-          cancel_others: 'true'
-
   test:
-    needs: duplicate-check
-    if: needs.duplicate-check.outputs.should_skip != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -89,11 +76,11 @@ jobs:
       - name: 设置测试信息
         id: test-info
         run: |
-          echo "test_name=${{ matrix.test-type }}-py${{ matrix.python-version }}" >> $GITHUB_OUTPUT
+          echo "test_name=${{ matrix.test-type }}-py${{ matrix.python-version }}" >> "$GITHUB_OUTPUT"
           if [ "${{ matrix.test-type }}" = "docker" ]; then
-            echo "skip_python_setup=true" >> $GITHUB_OUTPUT
+            echo "skip_python_setup=true" >> "$GITHUB_OUTPUT"
           else
-            echo "skip_python_setup=false" >> $GITHUB_OUTPUT
+            echo "skip_python_setup=false" >> "$GITHUB_OUTPUT"
           fi
           
       # MySQL数据库设置 (只有需要数据库的测试才执行)
@@ -353,10 +340,19 @@ jobs:
         with:
           context: .
           push: false
-          tags: djangoblog/djangoblog:test-${{ github.sha }}
+          load: true
+          tags: djangoblog-ci:candidate
           cache-from: type=gha
           cache-to: type=gha,mode=max
           
+      - name: 验证生产部署、升级和回滚
+        if: matrix.test-type == 'docker'
+        env:
+          CI_RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          shellcheck deploy/production/*.sh
+          bash deploy/production/test.sh
+
       # 收集测试工件 (失败时收集调试信息)
       - name: 收集测试工件
         if: failure() && matrix.test-type != 'docker'
@@ -408,7 +404,6 @@ jobs:
         if: always() && matrix.test-type != 'docker'
         run: |
           echo "⚡ 测试性能统计:"
-          echo "   开始时间: $(date -d '@${{ job.started_at }}' '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '未知')"
           echo "   当前时间: $(date '+%Y-%m-%d %H:%M:%S')"
           
           # 系统资源使用情况
